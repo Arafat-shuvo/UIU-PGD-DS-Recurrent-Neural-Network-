@@ -1,14 +1,44 @@
 # 14 Datasets
 
-Documents dataset sources, licenses, preprocessing, and split strategies.
+Dataset selection and preparation.
 
-## Topics
-- [Time Series](./Time_Series/)
-- [Text Datasets](./Text_Datasets/)
+## What this section covers
 
-## Study checklist
-- [ ] Read concepts and references.
-- [ ] Add an architecture diagram where applicable.
-- [ ] Explain equations and tensor dimensions.
-- [ ] Implement and test the model.
-- [ ] Record reproducible experiment settings and results.
+- **Time Series:** focused concept, architecture or practical exercise.
+- **Text Datasets:** focused concept, architecture or practical exercise.
+
+## How the family works
+
+Most recurrent systems maintain a state that is updated as each time step arrives. The exact state transition, gating mechanism, directionality, and output head distinguish the variants in this section.
+
+```mermaid
+flowchart LR
+ X[Ordered input sequence] --> P[Feature representation]
+ P --> R[Recurrent computation]
+ R --> S[Hidden state sequence]
+ S --> H[Task-specific head]
+ H --> Y[Prediction]
+```
+
+## Topic comparison
+
+| Topic | Main idea | What makes it different | Typical use |
+|---|---|---|---|
+| [Time Series](./Time_Series/README.md) | Time Series is a focused study within 14 Datasets | Compare this method against the closest alternatives using identical data splits, preprocessing, parameter budgets where possible, and task-appropriate metrics. | Sequence representation |
+| [Text Datasets](./Text_Datasets/README.md) | A recurrent NLP pipeline converts tokens or acoustic frames into sequential feature vectors and learns contextual representations | Text classification usually predicts one label per sequence; language modeling predicts a next-token distribution at every position; sequence labeling predicts per-token labels. | Sequence/NLP task |
+
+## How to study this section
+
+1. Begin with the conceptual overview and diagram.
+2. Trace the data flow and define every tensor shape.
+3. Derive or verify the mathematical equations.
+4. Implement a minimal example before training on a real dataset.
+5. Compare variants with the same data split and evaluation protocol.
+
+## Evaluation and reporting
+
+Report task-appropriate metrics (for classification: macro-F1, precision, recall, and confusion matrix; for regression/forecasting: MAE, RMSE, and horizon-wise error). Include training time, parameter count, and limitations where relevant. Never compare scores obtained from different splits as if they were directly comparable.
+
+## References
+
+Add the original paper and reliable documentation for each architecture before claiming a reproduction. Distinguish textbook descriptions, third-party implementations, and independently measured results.

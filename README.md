@@ -1,58 +1,79 @@
 # UIU PGD in Data Science — Recurrent Neural Networks
 
-An academic learning and implementation repository for Recurrent Neural Networks (RNNs), developed alongside the PGD in Data Science coursework at United International University (UIU).
+A detailed learning and implementation reference for recurrent neural networks, prepared alongside the PGD in Data Science programme at United International University (UIU).
 
-## Repository roadmap
+## Contents and architecture families
 
-| Section | Coverage |
-|---|---|
-| [01_Introduction_to_RNN](./01_Introduction_to_RNN/) | Introduces sequential data, recurrent computation, core RNN concepts, architecture, and applications. |
-| [02_RNN_Fundamentals](./02_RNN_Fundamentals/) | Covers hidden states, forward propagation, BPTT, and gradient problems. |
-| [03_Vanilla_RNN](./03_Vanilla_RNN/) | Studies vanilla RNN equations, diagrams, implementations, and experiments. |
-| [04_Long_Short_Term_Memory](./04_Long_Short_Term_Memory/) | Explains LSTM memory cells, gates, equations, implementations, and experiments. |
-| [05_Gated_Recurrent_Unit](./05_Gated_Recurrent_Unit/) | Covers GRU gates, equations, implementations, and experiments. |
-| [06_Advanced_RNN_Architectures](./06_Advanced_RNN_Architectures/) | Explores bidirectional, stacked/deep, peephole, independently recurrent, and quasi-recurrent variants. |
-| [07_Sequence_to_Sequence](./07_Sequence_to_Sequence/) | Covers recurrent encoder-decoder models, teacher forcing, and decoding. |
-| [08_Attention_Mechanisms](./08_Attention_Mechanisms/) | Studies attention with recurrent encoder-decoder models. |
-| [09_Time_Series_Forecasting](./09_Time_Series_Forecasting/) | Applies recurrent models to univariate and multivariate forecasting. |
-| [10_NLP_Applications](./10_NLP_Applications/) | Demonstrates recurrent models in NLP tasks. |
-| [11_Comparative_Studies](./11_Comparative_Studies/) | Compares recurrent architectures under controlled evaluation. |
-| [12_Optimization_and_Regularization](./12_Optimization_and_Regularization/) | Studies optimizers, learning rates, clipping, dropout, and initialization. |
-| [13_Research_and_Projects](./13_Research_and_Projects/) | Contains end-to-end applied recurrent-network projects. |
-| [14_Datasets](./14_Datasets/) | Documents dataset sources, licenses, preprocessing, and split strategies. |
-| [15_Research_Notes](./15_Research_Notes/) | Collects paper summaries, references, and further reading. |
+- [01 Introduction to RNN](./01_Introduction_to_RNN/README.md) — RNN foundations and sequential learning
+- [02 RNN Fundamentals](./02_RNN_Fundamentals/README.md) — Mathematical foundations and gradient behaviour
+- [03 Vanilla RNN](./03_Vanilla_RNN/README.md) — Vanilla recurrent neural networks
+- [04 Long Short Term Memory](./04_Long_Short_Term_Memory/README.md) — Long Short-Term Memory networks
+- [05 Gated Recurrent Unit](./05_Gated_Recurrent_Unit/README.md) — Gated Recurrent Unit networks
+- [06 Advanced RNN Architectures](./06_Advanced_RNN_Architectures/README.md) — Advanced recurrent network variants
+- [07 Sequence to Sequence](./07_Sequence_to_Sequence/README.md) — Sequence-to-sequence learning and decoding
+- [08 Attention Mechanisms](./08_Attention_Mechanisms/README.md) — Attention mechanisms for recurrent sequence models
+- [09 Time Series Forecasting](./09_Time_Series_Forecasting/README.md) — Recurrent models for temporal forecasting
+- [10 NLP Applications](./10_NLP_Applications/README.md) — Natural language processing with recurrent models
+- [11 Comparative Studies](./11_Comparative_Studies/README.md) — Controlled architecture comparisons
+- [12 Optimization and Regularization](./12_Optimization_and_Regularization/README.md) — Training stability, optimization, and regularization
+- [13 Research and Projects](./13_Research_and_Projects/README.md) — End-to-end applied recurrent learning projects
+- [14 Datasets](./14_Datasets/README.md) — Dataset selection and preparation
+- [15 Research Notes](./15_Research_Notes/README.md) — Research literature and notes
 
-## Learning objectives
-- Understand recurrent computation and sequential data.
-- Derive hidden-state updates, gates, and sequence losses.
-- Understand backpropagation through time and gradient instability.
-- Implement models using NumPy and PyTorch.
-- Compare RNN, LSTM, and GRU with reproducible experiments.
-- Apply recurrent models to time-series and NLP tasks.
+## Core recurrent computation
 
-## Suggested learning path
-1. Fundamentals (Sections 01–02).
-2. Vanilla RNN, LSTM, and GRU (Sections 03–05).
-3. Advanced variants, Seq2Seq, and attention (Sections 06–08).
-4. Applications, comparisons, and research projects (Sections 09–15).
+A recurrent model reads an ordered sequence one step at a time. At step t it combines the current input x_t with the previous hidden state h_(t-1), using shared parameters:
 
-## Standard architecture-study checklist
-- [ ] Overview, use cases, and input/output tensor shapes.
-- [ ] Labeled architecture diagram.
-- [ ] Mathematical formulation and symbol definitions.
-- [ ] NumPy implementation where practical.
-- [ ] PyTorch implementation, training, and evaluation.
-- [ ] Experiment configuration, metrics, and observations.
-- [ ] Original papers and external sources cited.
+```text
+h_t = f(W_xh x_t + W_hh h_(t-1) + b_h)
+y_t = g(W_hy h_t + b_y)
+```
 
-## Experimental guidelines
-Document dataset provenance, preprocessing, split strategy, random seeds, sequence length, hidden size, number of layers, optimizer, learning rate, batch size, stopping criterion, and metrics. Prevent data leakage, particularly in time-series scaling and window generation. Do not report benchmark results until experiments have actually been run.
+```mermaid
+flowchart LR
+ X1[x1] --> R1[Recurrent cell]
+ H0[h0] --> R1
+ R1 --> H1[h1]
+ X2[x2] --> R2[Recurrent cell]
+ H1 --> R2
+ R2 --> H2[h2]
+ X3[x3] --> R3[Recurrent cell]
+ H2 --> R3
+ R3 --> H3[h3]
+ H3 --> O[Prediction head]
+```
 
-## Setup
+## Model-family comparison
+
+| Family | Main mechanism | Memory/state | Typical strength | Main limitation |
+|---|---|---|---|---|
+| Vanilla RNN | Repeated recurrent transformation | Hidden state | Simple baseline | Long-range gradient instability |
+| LSTM | Forget, input, output gates | Hidden + cell state | Controlled long-term memory | More parameters and compute |
+| GRU | Reset and update gates | Hidden state | Efficient gated recurrence | Less explicit memory separation |
+| Bidirectional | Forward + reverse passes | Two directional states | Uses both-side context | Not causal for streaming |
+| Seq2Seq | Encoder conditions decoder | Encoder/decoder states | Different input/output lengths | Autoregressive decoding cost |
+| Attention RNN | Weighted access to encoder states | State + context | Flexible input alignment | Extra per-step attention cost |
+
+## Documentation standard
+
+Every main section README compares its contained topics/models. Every topic folder README includes a labeled Mermaid architecture, purpose, step-by-step operation, equations where appropriate, tensor/data flow, strengths, limitations, and comparison with related methods. Code and results are added only when implemented and verified.
+
+## Recommended study order
+1. RNN concepts and fundamentals.
+2. Vanilla RNN, then LSTM and GRU.
+3. Advanced recurrent designs, sequence-to-sequence, and attention.
+4. Time-series and NLP applications.
+5. Controlled comparisons and research projects.
+
+## Reproducibility checklist
+Record dataset source and license, split strategy, preprocessing fit scope, sequence/window length, random seed, model dimensions, optimizer, learning rate, batch size, loss, metrics, stopping rule, and software versions. For forecasting, preserve temporal order and prevent future-data leakage.
+
+## Environment
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-This is an evolving learning resource. Empty folders are placeholders for future notes, diagrams, code, notebooks, and results.
+This repository is an evolving academic resource. Diagrams and equations describe the intended computation; experimental claims must be supported by actual runs and cited sources.

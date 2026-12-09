@@ -1,18 +1,52 @@
 # 07 Sequence to Sequence
 
-Covers recurrent encoder-decoder models, teacher forcing, and decoding.
+Sequence-to-sequence learning and decoding.
 
-## Topics
-- [Encoder Decoder](./Encoder_Decoder/)
-- [Seq2Seq RNN](./Seq2Seq_RNN/)
-- [Seq2Seq LSTM](./Seq2Seq_LSTM/)
-- [Seq2Seq GRU](./Seq2Seq_GRU/)
-- [Teacher Forcing](./Teacher_Forcing/)
-- [Beam Search](./Beam_Search/)
+## What this section covers
 
-## Study checklist
-- [ ] Read concepts and references.
-- [ ] Add an architecture diagram where applicable.
-- [ ] Explain equations and tensor dimensions.
-- [ ] Implement and test the model.
-- [ ] Record reproducible experiment settings and results.
+- **Encoder Decoder:** focused concept, architecture or practical exercise.
+- **Seq2Seq RNN:** focused concept, architecture or practical exercise.
+- **Seq2Seq LSTM:** focused concept, architecture or practical exercise.
+- **Seq2Seq GRU:** focused concept, architecture or practical exercise.
+- **Teacher Forcing:** focused concept, architecture or practical exercise.
+- **Beam Search:** focused concept, architecture or practical exercise.
+
+## How the family works
+
+Most recurrent systems maintain a state that is updated as each time step arrives. The exact state transition, gating mechanism, directionality, and output head distinguish the variants in this section.
+
+```mermaid
+flowchart LR
+ X[Ordered input sequence] --> P[Feature representation]
+ P --> R[Recurrent computation]
+ R --> S[Hidden state sequence]
+ S --> H[Task-specific head]
+ H --> Y[Prediction]
+```
+
+## Topic comparison
+
+| Topic | Main idea | What makes it different | Typical use |
+|---|---|---|---|
+| [Encoder Decoder](./Encoder_Decoder/README.md) | An encoder maps a source sequence into a representation; a decoder generates a target sequence conditioned on that representation | Attention-based Seq2Seq lets the decoder access a weighted combination of encoder states rather than relying only on one fixed context vector. | Sequence representation |
+| [Seq2Seq RNN](./Seq2Seq_RNN/README.md) | An encoder maps a source sequence into a representation; a decoder generates a target sequence conditioned on that representation | Attention-based Seq2Seq lets the decoder access a weighted combination of encoder states rather than relying only on one fixed context vector. | Sequence representation |
+| [Seq2Seq LSTM](./Seq2Seq_LSTM/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Sequence representation |
+| [Seq2Seq GRU](./Seq2Seq_GRU/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Sequence representation |
+| [Teacher Forcing](./Teacher_Forcing/README.md) | Teacher Forcing is a focused study within 07 Sequence to Sequence | Compare this method against the closest alternatives using identical data splits, preprocessing, parameter budgets where possible, and task-appropriate metrics. | Sequence representation |
+| [Beam Search](./Beam_Search/README.md) | Beam Search is a focused study within 07 Sequence to Sequence | Compare this method against the closest alternatives using identical data splits, preprocessing, parameter budgets where possible, and task-appropriate metrics. | Sequence representation |
+
+## How to study this section
+
+1. Begin with the conceptual overview and diagram.
+2. Trace the data flow and define every tensor shape.
+3. Derive or verify the mathematical equations.
+4. Implement a minimal example before training on a real dataset.
+5. Compare variants with the same data split and evaluation protocol.
+
+## Evaluation and reporting
+
+Report task-appropriate metrics (for classification: macro-F1, precision, recall, and confusion matrix; for regression/forecasting: MAE, RMSE, and horizon-wise error). Include training time, parameter count, and limitations where relevant. Never compare scores obtained from different splits as if they were directly comparable.
+
+## References
+
+Add the original paper and reliable documentation for each architecture before claiming a reproduction. Distinguish textbook descriptions, third-party implementations, and independently measured results.
