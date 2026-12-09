@@ -1,50 +1,102 @@
-# 03 Vanilla RNN
+# Vanilla Recurrent Neural Network
 
-Vanilla recurrent neural networks.
+A Vanilla RNN processes a sequence one time step at a time and reuses the same parameters at every step. Its hidden state is a learned summary of the sequence history.
 
-## What this section covers
+## Architecture
 
-- **Architecture:** focused concept, architecture or practical exercise.
-- **Mathematical Explanation:** focused concept, architecture or practical exercise.
-- **NumPy Implementation:** focused concept, architecture or practical exercise.
-- **PyTorch Implementation:** focused concept, architecture or practical exercise.
-- **Experiments:** focused concept, architecture or practical exercise.
-
-## How the family works
-
-Most recurrent systems maintain a state that is updated as each time step arrives. The exact state transition, gating mechanism, directionality, and output head distinguish the variants in this section.
-
-```mermaid
+~~~mermaid
 flowchart LR
- X[Ordered input sequence] --> P[Feature representation]
- P --> R[Recurrent computation]
- R --> S[Hidden state sequence]
- S --> H[Task-specific head]
- H --> Y[Prediction]
-```
+ X1["x₁"] --> H1["tanh cell"]
+ H0["h₀"] --> H1
+ H1 --> H2["tanh cell"]
+ X2["x₂"] --> H2
+ H2 --> H3["tanh cell"]
+ X3["x₃"] --> H3
+ H1 -. "h₁" .-> H2
+ H2 -. "h₂" .-> H3
+ H3 --> Y["Output head"]
+~~~
 
-## Topic comparison
+## Mathematical formulation
 
-| Topic | Main idea | What makes it different | Typical use |
+\[
+a_t=x_tW_{ih}^{T}+h_{t-1}W_{hh}^{T}+b_{ih}+b_{hh}
+\]
+\[
+h_t=\tanh(a_t),\qquad y_t=W_oh_t+b_o
+\]
+
+For batch size \(B\), input width \(D\), hidden width \(H\), sequence length \(T\):
+
+| Tensor | Shape |
+|---|---|
+| Input | \((B,T,D)\) |
+| One input step \(x_t\) | \((B,D)\) |
+| Hidden state \(h_t\) | \((B,H)\) |
+| Input weights | \((H,D)\) |
+| Recurrent weights | \((H,H)\) |
+| Output sequence | \((B,T,H)\) |
+
+The same matrices are reused at every time step. This is parameter sharing across time.
+
+## Forward pass
+
+1. Initialize \(h_0\), commonly to zeros.
+2. Read \(x_t\) and combine its projection with the previous hidden-state projection.
+3. Apply tanh to obtain \(h_t\).
+4. Pass \(h_t\) to the next time step.
+5. Use the final state for many-to-one tasks, or every state for sequence labeling.
+
+The hidden state is not a literal buffer. It is repeatedly transformed, so information from far back must survive many nonlinear transitions.
+
+## BPTT and gradient problem
+
+The sequence is unrolled and gradients flow backward through recurrent transitions:
+\[
+\frac{\partial h_T}{\partial h_k}=
+\prod_{t=k+1}^{T}\frac{\partial h_t}{\partial h_{t-1}}
+\]
+Repeated Jacobian products can shrink gradients (vanishing) or amplify them (exploding). Gradient clipping helps control exploding gradients but does not repair vanishing gradients.
+
+## Comparison
+
+| Property | Vanilla RNN | LSTM | GRU |
 |---|---|---|---|
-| [Architecture](./Architecture/README.md) | A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step | Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state. | Sequence representation |
-| [Mathematical Explanation](./Mathematical_Explanation/README.md) | A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step | Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state. | Sequence representation |
-| [NumPy Implementation](./NumPy_Implementation/README.md) | A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step | Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state. | Implementation and validation |
-| [PyTorch Implementation](./PyTorch_Implementation/README.md) | A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step | Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state. | Implementation and validation |
-| [Experiments](./Experiments/README.md) | A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step | Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state. | Implementation and validation |
+| State | Hidden only | Hidden + cell | Hidden only |
+| Gates | None | Input, forget, output | Reset, update |
+| Long memory | Difficult | Explicit cell path | Gated update |
+| Parameters | Fewest | Often most | Often fewer than LSTM |
+| Typical role | Baseline, short context | Complex/long dependencies | Compact gated baseline |
 
-## How to study this section
+## Minimal PyTorch example
 
-1. Begin with the conceptual overview and diagram.
-2. Trace the data flow and define every tensor shape.
-3. Derive or verify the mathematical equations.
-4. Implement a minimal example before training on a real dataset.
-5. Compare variants with the same data split and evaluation protocol.
+~~~python
+import torch
+from torch import nn
 
-## Evaluation and reporting
+rnn = nn.RNN(input_size=12, hidden_size=32, batch_first=True)
+x = torch.randn(8, 20, 12)
+sequence_outputs, final_hidden = rnn(x)
+print(sequence_outputs.shape)  # (8, 20, 32)
+print(final_hidden.shape)      # (1, 8, 32)
+~~~
 
-Report task-appropriate metrics (for classification: macro-F1, precision, recall, and confusion matrix; for regression/forecasting: MAE, RMSE, and horizon-wise error). Include training time, parameter count, and limitations where relevant. Never compare scores obtained from different splits as if they were directly comparable.
+## Strengths and limitations
+
+- Strengths: simple, compact, useful baseline and teaching model.
+- Limitations: weak long-range memory, vanishing/exploding gradients, sequential time dependency.
+- Use it for short sequences and baseline experiments; compare LSTM/GRU for longer dependencies.
+
+## Deep dives
+
+- [Cell architecture](Architecture/README.md)
+- [Mathematics and BPTT](Mathematical_Explanation/README.md)
+- [PyTorch implementation](PyTorch_Implementation/README.md)
+- [NumPy implementation](NumPy_Implementation/README.md)
+- [Experiments](Experiments/README.md)
 
 ## References
 
-Add the original paper and reliable documentation for each architecture before claiming a reproduction. Distinguish textbook descriptions, third-party implementations, and independently measured results.
+- Elman (1990), Finding Structure in Time.
+- Goodfellow, Bengio & Courville, Deep Learning, Chapter 10.
+- [PyTorch RNN API](https://pytorch.org/docs/stable/generated/torch.nn.RNN.html)

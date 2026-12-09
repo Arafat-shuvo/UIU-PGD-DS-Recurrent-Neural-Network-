@@ -1,58 +1,114 @@
-# 04 Long Short Term Memory
+# Long Short-Term Memory (LSTM)
 
-Long Short-Term Memory networks.
+LSTM was designed to improve information retention over long sequences. It maintains a hidden state \(h_t\) and a separate cell state \(c_t\).
 
-## What this section covers
+## Full architecture
 
-- **LSTM Architecture:** focused concept, architecture or practical exercise.
-- **Forget Gate:** focused concept, architecture or practical exercise.
-- **Input Gate:** focused concept, architecture or practical exercise.
-- **Candidate Cell State:** focused concept, architecture or practical exercise.
-- **Output Gate:** focused concept, architecture or practical exercise.
-- **Cell State and Hidden State:** focused concept, architecture or practical exercise.
-- **NumPy Implementation:** focused concept, architecture or practical exercise.
-- **PyTorch Implementation:** focused concept, architecture or practical exercise.
-- **Experiments:** focused concept, architecture or practical exercise.
+~~~mermaid
+flowchart TB
+ X["xₜ"] --> G["Affine projections from xₜ and hₜ₋₁"]
+ HP["hₜ₋₁"] --> G
+ G --> F["Forget gate σ"]
+ G --> I["Input gate σ"]
+ G --> CAND["Candidate tanh"]
+ G --> O["Output gate σ"]
+ CP["cₜ₋₁"] --> FM["fₜ × cₜ₋₁"]
+ F --> FM
+ I --> IM["iₜ × candidate"]
+ CAND --> IM
+ FM --> ADD((+))
+ IM --> ADD
+ ADD --> CT["Cell state cₜ"]
+ CT --> TAN["tanh(cₜ)"]
+ O --> HM["oₜ × tanh(cₜ)"]
+ TAN --> HM
+ HM --> HT["Hidden state hₜ"]
+~~~
 
-## How the family works
+## Gate equations
 
-Most recurrent systems maintain a state that is updated as each time step arrives. The exact state transition, gating mechanism, directionality, and output head distinguish the variants in this section.
+\[
+f_t=\sigma(W_f[x_t,h_{t-1}]+b_f),\quad
+i_t=\sigma(W_i[x_t,h_{t-1}]+b_i)
+\]
+\[
+\tilde c_t=\tanh(W_c[x_t,h_{t-1}]+b_c)
+\]
+\[
+c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t
+\]
+\[
+o_t=\sigma(W_o[x_t,h_{t-1}]+b_o),\quad
+h_t=o_t\odot\tanh(c_t)
+\]
 
-```mermaid
-flowchart LR
- X[Ordered input sequence] --> P[Feature representation]
- P --> R[Recurrent computation]
- R --> S[Hidden state sequence]
- S --> H[Task-specific head]
- H --> Y[Prediction]
-```
+Forget gate controls retention, input gate controls writing, candidate proposes content, and output gate controls what part of the cell state is exposed.
 
-## Topic comparison
+## Tensor dimensions
 
-| Topic | Main idea | What makes it different | Typical use |
+For batch \(B\), input width \(D\), hidden width \(H\):
+- \(x_t:(B,D)\); \(h_{t-1},c_{t-1}:(B,H)\)
+- concatenated input \([x_t,h_{t-1}]:(B,D+H)\)
+- each gate and candidate: \((B,H)\)
+- new cell and hidden states: \((B,H)\)
+
+A fused projection often maps \(D+H\) to \(4H\), then splits the result into four blocks.
+
+## How it works
+
+1. Forget gate scales old cell memory.
+2. Input gate controls the candidate write.
+3. Retained memory and new content are added.
+4. Output gate filters the cell state to form hidden state.
+
+The additive cell update provides a potentially more stable gradient path, but does not guarantee perfect memory.
+
+## Variants
+
+| Variant | Main change |
+|---|---|
+| Standard LSTM | Input, forget, output gates and candidate |
+| Peephole LSTM | Gates also receive cell-state information |
+| Coupled input-forget | Couples input and forget gate behavior |
+| Projected LSTM | Projects exposed hidden state to reduce width |
+
+## LSTM vs GRU vs Vanilla RNN
+
+| Feature | Vanilla RNN | LSTM | GRU |
 |---|---|---|---|
-| [LSTM Architecture](./LSTM_Architecture/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Sequence representation |
-| [Forget Gate](./Forget_Gate/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Memory control |
-| [Input Gate](./Input_Gate/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Memory control |
-| [Candidate Cell State](./Candidate_Cell_State/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Memory control |
-| [Output Gate](./Output_Gate/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Memory control |
-| [Cell State and Hidden State](./Cell_State_and_Hidden_State/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Memory control |
-| [NumPy Implementation](./NumPy_Implementation/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Implementation and validation |
-| [PyTorch Implementation](./PyTorch_Implementation/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Implementation and validation |
-| [Experiments](./Experiments/README.md) | LSTM adds a cell state and gates that regulate what information is forgotten, written, and exposed | Compared with GRU, standard LSTM has a separate cell state and three gate operations; GRU combines memory and hidden state and typically uses fewer parameters. | Implementation and validation |
+| State vectors | 1 | 2 | 1 |
+| Gates | 0 | 3 | 2 |
+| Memory path | Implicit | Separate cell state | Gated hidden state |
+| Parameter cost | Low | Often highest | Often lower than LSTM |
+| Selection | Short-context baseline | Complex/long context | Compact gated baseline |
 
-## How to study this section
+## PyTorch example
 
-1. Begin with the conceptual overview and diagram.
-2. Trace the data flow and define every tensor shape.
-3. Derive or verify the mathematical equations.
-4. Implement a minimal example before training on a real dataset.
-5. Compare variants with the same data split and evaluation protocol.
+~~~python
+import torch
+from torch import nn
 
-## Evaluation and reporting
+lstm = nn.LSTM(12, 64, num_layers=2, batch_first=True, dropout=0.2)
+x = torch.randn(16, 30, 12)
+out, (h_n, c_n) = lstm(x)
+print(out.shape)  # (16, 30, 64)
+print(h_n.shape)  # (2, 16, 64)
+print(c_n.shape)  # (2, 16, 64)
+~~~
 
-Report task-appropriate metrics (for classification: macro-F1, precision, recall, and confusion matrix; for regression/forecasting: MAE, RMSE, and horizon-wise error). Include training time, parameter count, and limitations where relevant. Never compare scores obtained from different splits as if they were directly comparable.
+For bidirectional LSTM, output feature width is \(2H\), and hidden/cell first dimension is \(2L\).
+
+## Deep dives
+
+- [Full LSTM architecture](LSTM_Architecture/README.md)
+- [Cell and hidden state](Cell_State_and_Hidden_State/README.md)
+- [Forget gate](Forget_Gate/README.md)
+- [Input gate](Input_Gate/README.md)
+- [Candidate state](Candidate_Cell_State/README.md)
+- [Output gate](Output_Gate/README.md)
+- [PyTorch implementation](PyTorch_Implementation/README.md)
 
 ## References
 
-Add the original paper and reliable documentation for each architecture before claiming a reproduction. Distinguish textbook descriptions, third-party implementations, and independently measured results.
+- Hochreiter & Schmidhuber (1997), Long Short-Term Memory.
+- [PyTorch LSTM API](https://pytorch.org/docs/stable/generated/torch.nn.LSTM.html)

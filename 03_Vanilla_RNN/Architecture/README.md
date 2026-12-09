@@ -1,76 +1,39 @@
-# Architecture
+# Vanilla RNN Cell Architecture
 
-## Overview
+~~~mermaid
+flowchart TB
+ X["Input xₜ: B × D"] --> IX["Input projection"]
+ HP["Previous hₜ₋₁: B × H"] --> HH["Recurrent projection"]
+ IX --> SUM((+))
+ HH --> SUM
+ SUM --> ACT["tanh"]
+ ACT --> H["New hₜ: B × H"]
+ H --> NEXT["Next time step"]
+~~~
 
-A basic recurrent cell reuses the same input-to-hidden and hidden-to-hidden weights at every time step.
+## Exact computation
 
-## What problem does it solve?
+\[
+h_t=\tanh(x_tW_{ih}^{T}+b_{ih}+h_{t-1}W_{hh}^{T}+b_{hh})
+\]
 
-Simple, parameter-efficient, and useful as a baseline for sequence tasks. The method is useful when the task requires processing ordered observations and learning patterns across time steps. Choose it based on sequence length, latency constraints, data volume, and the availability of future context.
+- Input \(x_t\): \((B,D)\); previous/new state: \((B,H)\).
+- Input matrix \(W_{ih}\): \((H,D)\); recurrent matrix \(W_{hh}\): \((H,H)\).
+- Both biases have shape \((H)\) in the common PyTorch parameterization.
+- tanh bounds each hidden coordinate to (-1, 1), but saturated activations have small derivatives.
 
-## Architecture
+## Unrolling
 
-```mermaid
-flowchart LR
- X[Input sequence x_1 ... x_T] --> R[Recurrent cell]
- H[Previous hidden state h_t-1] --> R
- R --> H2[Updated hidden state h_t]
- H2 --> N[Next time step]
- H2 --> Y[Task output]
-```
+A sequence of length \(T\) is the same cell repeated \(T\) times. It is not a collection of \(T\) independent networks. The hidden state connects adjacent copies and all copies share weights.
 
-### Main components
+## Output patterns
 
-- **Input:** a sequence of feature vectors, tokens, or observations.
-- **Recurrent/state operation:** updates the representation as the sequence is processed.
-- **State/output:** carries information forward or produces task-specific predictions.
-- **Prediction head:** maps hidden representations to classes, values, or next-step tokens as required.
+- Many-to-one: classify a full sequence using \(h_T\).
+- Many-to-many: predict from each \(h_t\).
+- One-to-many: generate a sequence recurrently from a start input.
 
-## Mathematical formulation
+A linear head maps hidden width \(H\) to classes/features \(C\): \(y_t=W_oh_t+b_o\).
 
-```text
-h_t = tanh(W_xh x_t + W_hh h_{t-1} + b_h);  y_t = g(W_hy h_t + b_y)
-```
+## Compute
 
-Symbols such as x_t denote the current input, h_t a hidden representation, c_t an optional cell state, W learned weights, b biases, σ the sigmoid function, and ⊙ element-wise multiplication. Exact dimensions depend on input size, hidden size, and implementation conventions.
-
-## How it works
-
-At each time step, the cell combines the current input with the previous hidden state. The resulting state is passed to the next time step and optionally to an output head. Training differentiates through the unrolled sequence using BPTT.
-
-1. Prepare the ordered input and define the sequence length and feature dimensions.
-2. Initialize the hidden state (and cell state if the architecture uses one).
-3. Process each time step using the architecture's state-transition rule.
-4. Apply the output head at the final step or at every step, depending on the task.
-5. Calculate the task loss and update shared parameters through backpropagation through time.
-
-## Strengths
-
-Simple, parameter-efficient, and useful as a baseline for sequence tasks.
-
-## Limitations
-
-Long-range dependencies are difficult because repeated Jacobian products can cause vanishing or exploding gradients.
-
-## Difference from related models
-
-Unlike LSTM and GRU, vanilla RNN has no explicit gates or separate cell-memory state.
-
-For a fair experiment, compare against relevant alternatives with identical data splits, preprocessing, evaluation metrics, and clearly documented parameter settings.
-
-## Implementation plan
-
-- [ ] Build a small synthetic example and verify tensor shapes.
-- [ ] Implement the core operation in NumPy where educationally useful.
-- [ ] Implement training and inference with PyTorch.
-- [ ] Add unit tests for output shapes, gradients, and edge cases.
-- [ ] Record seed, optimizer, learning rate, batch size, sequence length, and hidden size.
-- [ ] Report validation/test metrics and limitations only after running the experiment.
-
-## Suggested experiment
-
-Use a small sequence classification or forecasting dataset. Establish a simple baseline, train this model, vary one hyperparameter at a time, and plot training/validation loss. Keep test data untouched until model selection is complete.
-
-## References
-
-Add the original publication for this architecture and the relevant PyTorch documentation here. Clearly label any reproduced or adapted code and cite its source.
+Dense work per step is approximately \(O(B(DH+H^2))\); multiply by \(T\) for the full sequence. The recurrent dependency limits parallel computation across time.

@@ -1,54 +1,85 @@
-# 05 Gated Recurrent Unit
+# Gated Recurrent Unit (GRU)
 
-Gated Recurrent Unit networks.
+GRU uses a reset gate and an update gate to control information flow through one hidden state. Unlike LSTM, it does not keep a separate cell state.
 
-## What this section covers
+## Architecture
 
-- **GRU Architecture:** focused concept, architecture or practical exercise.
-- **Update Gate:** focused concept, architecture or practical exercise.
-- **Reset Gate:** focused concept, architecture or practical exercise.
-- **Mathematical Explanation:** focused concept, architecture or practical exercise.
-- **NumPy Implementation:** focused concept, architecture or practical exercise.
-- **PyTorch Implementation:** focused concept, architecture or practical exercise.
-- **Experiments:** focused concept, architecture or practical exercise.
+~~~mermaid
+flowchart TB
+ X["xₜ"] --> P["Input and recurrent projections"]
+ HP["hₜ₋₁"] --> P
+ P --> R["Reset gate rₜ"]
+ P --> Z["Update gate zₜ"]
+ R --> C["Candidate computation"]
+ HP --> C
+ P --> C
+ C --> M["Blend candidate and previous state"]
+ Z --> M
+ HP --> M
+ M --> H["New hidden state hₜ"]
+~~~
 
-## How the family works
+## Equations used in this repository
 
-Most recurrent systems maintain a state that is updated as each time step arrives. The exact state transition, gating mechanism, directionality, and output head distinguish the variants in this section.
+\[
+r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
+\]
+\[
+z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
+\]
+\[
+\tilde h_t=\tanh(W_hx_t+U_h(r_t\odot h_{t-1})+b_h)
+\]
+\[
+h_t=(1-z_t)\odot h_{t-1}+z_t\odot\tilde h_t
+\]
 
-```mermaid
-flowchart LR
- X[Ordered input sequence] --> P[Feature representation]
- P --> R[Recurrent computation]
- R --> S[Hidden state sequence]
- S --> H[Task-specific head]
- H --> Y[Prediction]
-```
+**Convention warning:** Some papers/frameworks define update gate as the old-state retention amount, giving \(h_t=z_t\odot h_{t-1}+(1-z_t)\odot\tilde h_t\). Always verify the implementation before interpreting gate values.
 
-## Topic comparison
+## Gate roles
 
-| Topic | Main idea | What makes it different | Typical use |
+- Reset gate controls previous-state contribution to candidate generation.
+- Update gate controls interpolation between old state and candidate under the convention above.
+- Candidate proposes new hidden content.
+
+## Shapes
+
+For batch \(B\), input \(D\), hidden \(H\): \(x_t:(B,D)\); \(h,r,z,\tilde h:(B,H)\). Input projections map \(D\to H\); recurrent projections map \(H\to H\).
+
+## GRU vs LSTM vs Vanilla RNN
+
+| Feature | Vanilla RNN | GRU | LSTM |
 |---|---|---|---|
-| [GRU Architecture](./GRU_Architecture/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Sequence representation |
-| [Update Gate](./Update_Gate/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Memory control |
-| [Reset Gate](./Reset_Gate/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Memory control |
-| [Mathematical Explanation](./Mathematical_Explanation/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Sequence representation |
-| [NumPy Implementation](./NumPy_Implementation/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Implementation and validation |
-| [PyTorch Implementation](./PyTorch_Implementation/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Implementation and validation |
-| [Experiments](./Experiments/README.md) | GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated | Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating. | Implementation and validation |
+| State | Hidden | Hidden | Hidden + cell |
+| Gates | None | Reset + update | Input + forget + output |
+| Memory control | Implicit | Direct gated blend | Additive cell path |
+| Parameter cost | Usually lowest | Often middle | Often highest |
+| Selection | Baseline | Efficient gated model | More explicit memory control |
 
-## How to study this section
+No architecture is universally best. Compare under the same split, preprocessing, tuning budget and compute constraints.
 
-1. Begin with the conceptual overview and diagram.
-2. Trace the data flow and define every tensor shape.
-3. Derive or verify the mathematical equations.
-4. Implement a minimal example before training on a real dataset.
-5. Compare variants with the same data split and evaluation protocol.
+## PyTorch example
 
-## Evaluation and reporting
+~~~python
+import torch
+from torch import nn
 
-Report task-appropriate metrics (for classification: macro-F1, precision, recall, and confusion matrix; for regression/forecasting: MAE, RMSE, and horizon-wise error). Include training time, parameter count, and limitations where relevant. Never compare scores obtained from different splits as if they were directly comparable.
+gru = nn.GRU(12, 64, num_layers=2, batch_first=True)
+x = torch.randn(16, 30, 12)
+out, h_n = gru(x)
+print(out.shape)  # (16, 30, 64)
+print(h_n.shape)  # (2, 16, 64)
+~~~
+
+## Deep dives
+
+- [GRU cell architecture](GRU_Architecture/README.md)
+- [Mathematical explanation](Mathematical_Explanation/README.md)
+- [Reset gate](Reset_Gate/README.md)
+- [Update gate](Update_Gate/README.md)
+- [PyTorch implementation](PyTorch_Implementation/README.md)
 
 ## References
 
-Add the original paper and reliable documentation for each architecture before claiming a reproduction. Distinguish textbook descriptions, third-party implementations, and independently measured results.
+- Cho et al. (2014), Learning Phrase Representations using RNN Encoder–Decoder.
+- [PyTorch GRU API](https://pytorch.org/docs/stable/generated/torch.nn.GRU.html)

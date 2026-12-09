@@ -1,76 +1,50 @@
-# PyTorch Implementation
+# GRU in PyTorch
 
-## Overview
+## Sequence classifier
 
-GRU uses update and reset gates to control how much previous state is retained and how new candidate information is incorporated.
+~~~python
+import torch
+from torch import nn
 
-## What problem does it solve?
+class GRUClassifier(nn.Module):
+    def __init__(self, input_size, hidden_size, classes, layers=1):
+        super().__init__()
+        self.gru = nn.GRU(
+            input_size, hidden_size, num_layers=layers,
+            batch_first=True,
+            dropout=0.2 if layers > 1 else 0.0
+        )
+        self.head = nn.Linear(hidden_size, classes)
 
-Usually simpler and lighter than standard LSTM while still addressing basic RNN gradient limitations. The method is useful when the task requires processing ordered observations and learning patterns across time steps. Choose it based on sequence length, latency constraints, data volume, and the availability of future context.
+    def forward(self, x):
+        _, h_n = self.gru(x)
+        return self.head(h_n[-1])
 
-## Architecture
+model = GRUClassifier(10, 64, 3, layers=2)
+x = torch.randn(32, 40, 10)
+assert model(x).shape == (32, 3)
+~~~
 
-```mermaid
-flowchart LR
- X[Input sequence x_1 ... x_T] --> R[Recurrent cell]
- H[Previous hidden state h_t-1] --> R
- R --> H2[Updated hidden state h_t]
- H2 --> N[Next time step]
- H2 --> Y[Task output]
-```
+## Shapes
 
-### Main components
+For a unidirectional model: output is \((B,T,H)\), h_n is \((L,B,H)\). There is no cell-state output. For bidirectional GRU, output width is \(2H\) and h_n first dimension is \(2L\). batch_first does not alter hidden-state layout.
 
-- **Input:** a sequence of feature vectors, tokens, or observations.
-- **Recurrent/state operation:** updates the representation as the sequence is processed.
-- **State/output:** carries information forward or produces task-specific predictions.
-- **Prediction head:** maps hidden representations to classes, values, or next-step tokens as required.
+## Training loop
 
-## Mathematical formulation
+~~~python
+criterion = nn.CrossEntropyLoss()
+optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
 
-```text
-z_t=σ(W_z[x_t,h_{t-1}]); r_t=σ(W_r[x_t,h_{t-1}]); h~_t=tanh(W_h[x_t,r_t⊙h_{t-1}]); h_t=(1-z_t)⊙h_{t-1}+z_t⊙h~_t (gate convention may be reversed by implementation)
-```
+for x, target in train_loader:
+    optimizer.zero_grad(set_to_none=True)
+    loss = criterion(model(x), target)
+    loss.backward()
+    nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+~~~
 
-Symbols such as x_t denote the current input, h_t a hidden representation, c_t an optional cell state, W learned weights, b biases, σ the sigmoid function, and ⊙ element-wise multiplication. Exact dimensions depend on input size, hidden size, and implementation conventions.
+## Fair evaluation
 
-## How it works
+Keep data splits, scaling, sequence length, batch size, metrics and tuning budget consistent when comparing GRU with LSTM. Report parameter count and runtime alongside predictive metrics.
 
-The reset gate controls how much past state contributes to the candidate. The update gate blends the previous hidden state with the candidate. There is no separate cell state in the standard GRU.
-
-1. Prepare the ordered input and define the sequence length and feature dimensions.
-2. Initialize the hidden state (and cell state if the architecture uses one).
-3. Process each time step using the architecture's state-transition rule.
-4. Apply the output head at the final step or at every step, depending on the task.
-5. Calculate the task loss and update shared parameters through backpropagation through time.
-
-## Strengths
-
-Usually simpler and lighter than standard LSTM while still addressing basic RNN gradient limitations.
-
-## Limitations
-
-Less explicit separation of memory and output; the best choice depends on dataset and compute budget.
-
-## Difference from related models
-
-Compared with LSTM, GRU generally has two gates and one state vector; compared with vanilla RNN, it adds learned gating.
-
-For a fair experiment, compare against relevant alternatives with identical data splits, preprocessing, evaluation metrics, and clearly documented parameter settings.
-
-## Implementation plan
-
-- [ ] Build a small synthetic example and verify tensor shapes.
-- [ ] Implement the core operation in NumPy where educationally useful.
-- [ ] Implement training and inference with PyTorch.
-- [ ] Add unit tests for output shapes, gradients, and edge cases.
-- [ ] Record seed, optimizer, learning rate, batch size, sequence length, and hidden size.
-- [ ] Report validation/test metrics and limitations only after running the experiment.
-
-## Suggested experiment
-
-Use a small sequence classification or forecasting dataset. Establish a simple baseline, train this model, vary one hyperparameter at a time, and plot training/validation loss. Keep test data untouched until model selection is complete.
-
-## References
-
-Add the original publication for this architecture and the relevant PyTorch documentation here. Clearly label any reproduced or adapted code and cite its source.
+- [Official PyTorch GRU documentation](https://pytorch.org/docs/stable/generated/torch.nn.GRU.html)
