@@ -1,6 +1,6 @@
 """প্রজেক্ট: Speech Sequence Classification (কৃত্রিম MFCC-ধরনের ফ্রেম)।
 প্রতিটি 'উচ্চারণ' = ৪০ ফ্রেম × ১৩ ফিচার; ৩টি 'শব্দ'-ক্লাস আলাদা সময়ে সক্রিয় ফিচার-গুচ্ছ দিয়ে তৈরি।
-মডেল: Bidirectional LSTM + attention pooling (কোন ফ্রেম গুরুত্বপূর্ণ তা শেলে)।
+মডেল: Bidirectional LSTM + attention pooling (কোন ফ্রেম গুরুত্বপূর্ণ তা শেখে)।
 আসল ডেটার ক্ষেত্রে torchaudio দিয়ে MFCC বের করে একই মডেল ব্যবহার করা যাবে।
 """
 import torch
